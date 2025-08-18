@@ -1,228 +1,113 @@
-# 🔐 Kzero Demo Project
+# 🔐 Kzero MVP Demo
 
-This is a complete Google OAuth2 login demonstration application with three main functional blocks.
+## Project Introduction
 
-## 🚀 Features
+This is a zero-knowledge proof authentication demo project based on zkLogin technology. It demonstrates how to use Google OAuth2 for authentication, generate zero-knowledge proofs, and execute transactions on Polkadot/Substrate blockchain.
 
-### 1. 🎲 Generate Random Parameters
-- Generate random numbers required for OAuth2
-- Include parameters like randomness, usersalt, maxEpoch, nonce
-- Generate Google OAuth2 authorization URL
+## 🚀 Key Features
 
-### 2. 🔑 OAuth2 Login
-- Automatically redirect browser to Google login page
-- Handle OAuth2 callback flow
-- Display login status in real-time
+- **Google OAuth2 Authentication** - Secure login using Google accounts
+- **Zero-Knowledge Proof Generation** - Generate zkLogin proofs based on JWT tokens
+- **zkAddress Generation** - Generate unique blockchain addresses from user identity
+- **Fund Transfer Functionality** - Support large DOT transfers using BigInt and hexadecimal strings
+- **Balance Queries** - Real-time blockchain balance queries with manual refresh support
+- **zkLogin Transfers** - Execute blockchain transactions using zero-knowledge proofs
 
-### 3. 📋 OAuth2 Callback Results
-- Display ID Token after successful login
-- Record login completion time
+### Detailed Feature Workflow
 
-### 4. 🔐 Generate zkInput via JWT
-- Manually generate zkInput using the obtained JWT token
-- Use JWT, usersalt, maxEpoch, and randomness parameters
-- Display generated zkInput in formatted JSON
-- **Required before generating zkAddress**
-
-### 5. 🔑 Generate zkAddress via JWT
-- Manually generate zkAddress using the obtained JWT token and usersalt
-- **Requires zkInput to be generated first**
-- Display generated zkAddress
-
-### 6. 🔒 Generate zkProof
-- Generate zkProof (witness + proof + public signals) using the generated zkInput
-- **Requires zkInput to be generated first**
-- Display witness, proof, and public signals in formatted JSON
+1. **🎲 Generate Random Parameters** - Generate random parameters required for OAuth2
+2. **🔑 OAuth2 Login** - Authenticate using Google account
+3. **📋 Handle Callback Results** - Process OAuth2 callback and obtain ID Token
+4. **🔐 Generate zkInput** - Generate zero-knowledge proof input based on JWT
+5. **🔑 Generate zkAddress** - Generate blockchain address from identity information
+6. **💰 Fund Transfer** - Transfer DOT to zkAddress (supports large amounts)
+7. **🔒 Generate zkProof** - Generate zero-knowledge proof
+8. **🚀 zkLogin Transfer** - Execute transfer using zero-knowledge proof
 
 ## 🛠️ Tech Stack
 
 - **Frontend**: HTML5, CSS3, JavaScript (ES6+)
-- **Backend**: Node.js, Express.js, TypeScript
-- **OAuth**: Google OAuth2.0
-- **Blockchain**: Sui SDK (for parameter generation)
+- **Backend**: Node.js, TypeScript, Express
+- **Blockchain**: Polkadot/Substrate, @polkadot/api
+- **Zero-Knowledge Proofs**: Circom, snarkjs, zkLogin
+- **Authentication**: Google OAuth2, JWT
 
-## 📦 Install Dependencies
+## System Requirements
+
+- Node.js >= 18.0.0
+- Yarn >= 1.22.0
+- Circom >= 2.0.0
+- Running Polkadot development node (optional)
+
+## 📦 Installation & Setup
+
+### 0. Install Dependencies
 
 ```bash
-npm install
+yarn install
 ```
 
-## 🚀 Start Project
+### 1. Compile Circuits
 
-### Start Web Server
+```bash
+circom src/circuits/zkLogin.circom --r1cs --wasm --sym --c
+```
+
+This command will generate the following files:
+- `zkLogin.r1cs` - Circuit R1CS constraint system
+- `zkLogin.sym` - Symbol file
+
+### 2. Download Trusted Setup
+
+```bash
+curl -L https://github.com/sui-foundation/zklogin-ceremony-contributions/raw/main/zkLogin-main.zkey -o zkLogin.zkey
+```
+
+> **Note**: This is a large file (~600MB), download may take some time. This file contains the trusted setup parameters for the zkLogin circuit.
+
+### 3. Start Web Server
+
 ```bash
 npm run web
 ```
-Server will start at http://localhost:5173
 
-### Run in Development Mode
+The server will start at `http://localhost:5173`.
+
+## 🔧 Blockchain: start kzero node
+1. Install
+
 ```bash
-npm run dev
+git clone https://github.com/kzero-xyz/kzero-template-node
+cd kzero-template-node
+cargo build --release
 ```
 
-### Build Project
+2. Start node
 ```bash
-npm run build
+./target/release/node --dev -d=./db
 ```
 
-## 🌐 Usage
-
-1. **Access Application**: Open browser and visit http://localhost:5173
-
-2. **Generate Random Parameters**: Click "Generate Random Parameters" button, system will generate random parameters required for OAuth2
-
-3. **Start OAuth2 Login**: Click "Start OAuth2 Login" button, system will automatically open Google login page
-
-4. **Complete Login**: After completing login on Google page, system will automatically handle callback and display JWT token
-
-5. **Generate zkInput**: Click "Generate zkInput via JWT" button to generate zkInput using JWT and other parameters
-
-6. **Generate zkAddress**: Click "Generate zkAddress via JWT" button to calculate zkAddress using JWT and usersalt (requires zkInput to be generated first)
-
-7. **Generate zkProof**: Click "Generate zkProof" button to generate witness, proof, and public signals using zkInput (requires zkInput to be generated first)
-
-## 📁 Project Structure
-
+3. Insert Offchain Keys
+```bash
+./target/release/node key generate 
 ```
-kzero-mvp-demo/
-├── public/                 # Static files
-│   ├── index.html         # Main page
-│   └── app.js            # Frontend logic
-├── src/                   # Source code
-│   ├── web_server.ts     # Web server
-│   ├── oauth_flow.ts     # OAuth flow handling
-│   ├── 1.generate_ephemeral_key.ts
-│   ├── 2.generate_nonce.ts
-│   ├── 3. google_jwt_sign.ts
-│   ├── 6.generate_user_zk_address.ts
-│   └── 7.generate_zk_proof.ts
-├── package.json           # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md             # Project description
+It will show below:
+```
+Secret phrase:       yard bundle labor enjoy theory destroy strong maximum habit grit luggage second
+  Network ID:        substrate
+  Secret seed:       0xf736770cb691e3b4757a0eda7e28b5dafea42db24967c60425f547bf84b3e7a7
+  Public key (hex):  0x38dc50939796ebdae89f9e4b61a9050ad5fe862bc88ea9d0ea18df2e05279f5f
+  Account ID:        0x38dc50939796ebdae89f9e4b61a9050ad5fe862bc88ea9d0ea18df2e05279f5f
+  Public key (SS58): 5DMFz8fvg3fyrivoUrVXRoMcyiWZihGE9UZhpHYoC5ms92UZ
+  SS58 Address:      5DMFz8fvg3fyrivoUrVXRoMcyiWZihGE9UZhpHYoC5ms92UZ
 ```
 
-## 🔧 API Endpoints
-
-### POST /api/generate-params
-Generate OAuth2 random parameters
-
-**Response Example:**
-```json
-{
-  "randomness": "17524159790760858949351299125366",
-  "usersalt": "98765432109876543210987654321098",
-  "maxEpoch": "65",
-  "nonce": "J2mmVgas78BjzzpDTTHW3RvPm8I",
-  "authUrl": "https://accounts.google.com/o/oauth2/v2/auth?..."
-}
+Then we use this newly generated key for submitting offchain worker task:
 ```
+key insert  -d=./db --chain=dev --suri="yard bundle labor enjoy theory destroy strong maximum habit grit luggage second" --key-type=zklo --scheme=sr25519
+``` 
 
-### POST /api/start-oauth
-Start OAuth2 flow
+Then Open https://polkadot.js.org/apps/?rpc=ws%3A%2F%2F127.0.0.1%3A9944: 
+construct an extrinsic to register this key onchain: 
+Sudo::sudo_call(zklogin::update_keys)
 
-### GET /api/oauth-status
-Get OAuth2 status
-
-### POST /api/calculate-zk-address
-Calculate zkAddress using JWT token and usersalt
-
-**Request Body:**
-```json
-{
-  "jwt_token": "eyJhbGciOiJSUzI1NiIs...",
-  "user_salt": "98765432109876543210987654321098"
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "zkAddress": "0xf0e5962fe839bf83a425a829e182d5e913c9f04e290bac3b6bb18d2729406ca7"
-}
-```
-
-### POST /api/generate-zkinput
-Generate zkInput using JWT token and other parameters
-
-**Request Body:**
-```json
-{
-  "jwt_token": "eyJhbGciOiJSUzI1NiIs...",
-  "user_salt": "98765432109876543210987654321098",
-  "max_epoch": "65",
-  "randomness": "17524159790760858949351299125366"
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "zkInput": { ... }
-}
-```
-
-### POST /api/generate-zkproof
-Generate zkProof (witness + proof + public signals) using zkInput
-
-**Request Body:**
-```json
-{
-  "zkInput": { ... }
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "witness": { ... },
-  "proof": { ... },
-  "publicSignals": [ ... ]
-}
-```
-
-## 🔐 OAuth2 Configuration
-
-Project uses the following OAuth2 configuration:
-- **Client ID**: 560629365517-mt9j9arflcgi35i8hpoptr66qgo1lmfm.apps.googleusercontent.com
-- **Redirect URI**: http://localhost:5173/
-- **Scope**: openid
-- **Response Type**: id_token
-
-## 🚨 Important Notes
-
-1. Ensure port 5173 is not occupied
-2. Need valid Google OAuth2 Client ID
-3. Local development environment requires HTTPS or localhost
-
-## 🐛 Troubleshooting
-
-### Server Start Failure
-- Check if port is occupied
-- Confirm all dependencies are installed
-
-### OAuth2 Login Failure
-- Check Client ID configuration
-- Confirm Redirect URI is set correctly
-- Check browser console error messages
-
-## 📝 Development Notes
-
-### Add New API Endpoints
-Add new routes in `src/web_server.ts`
-
-### Modify Frontend Styles
-Edit CSS styles in `public/index.html`
-
-### Update OAuth Logic
-Modify OAuth handling logic in `src/oauth_flow.ts`
-
-## 🤝 Contributing
-
-Welcome to submit Issues and Pull Requests to improve this project!
-
-## 📄 License
-
-MIT License 

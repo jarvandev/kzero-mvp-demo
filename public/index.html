@@ -407,6 +407,144 @@
             color: #495057;
             font-weight: 600;
         }
+
+        /* Floating notification styles */
+        .floating-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 20px;
+            min-width: 300px;
+            max-width: 400px;
+            z-index: 10000;
+            animation: slideInRight 0.3s ease-out;
+            border-left: 4px solid #667eea;
+        }
+
+        .floating-notification.success {
+            border-left-color: #28a745;
+        }
+
+        .floating-notification.error {
+            border-left-color: #dc3545;
+        }
+
+        .floating-notification.info {
+            border-left-color: #17a2b8;
+        }
+
+        .notification-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .notification-icon {
+            font-size: 20px;
+            margin-right: 10px;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-close:hover {
+            color: #666;
+        }
+
+        .notification-body {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .notification-progress {
+            margin-top: 10px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            height: 6px;
+            overflow: hidden;
+        }
+
+        .notification-progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOutRight {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        .notification-slide-out {
+            animation: slideOutRight 0.3s ease-in forwards;
+        }
+
+        /* Fund section specific styling */
+        #fundSection {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f0ff 100%);
+            border: 2px solid #e3e8f5;
+        }
+
+        #fundSection .section-icon {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+
+        #fundSection h2 {
+            color: #2c3e50;
+        }
+
+        #fundSection .btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+
+        #fundSection .btn:hover {
+            background: linear-gradient(135deg, #218838 0%, #1da085 100%);
+        }
+
+        #fundSection .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 <body>
@@ -485,7 +623,38 @@
                 <div id="zkAddressResult" class="result-box" style="display: none;"></div>
             </div>
 
-            <!-- Sixth section: Generate zkProof -->
+            <!-- Sixth section: Fund zkAddress -->
+            <div class="section" id="fundSection">
+                <h2><span class="section-icon">💰</span>Fund zkAddress</h2>
+                <p>Fund the zkAddress with tokens using Alice's account</p>
+                
+                <div class="result-box" style="margin-bottom: 20px;">
+                    <div class="result-item">
+                        <div class="result-item-icon">🏠</div>
+                        <div class="result-item-content">
+                            <div class="result-item-label">zkAddress</div>
+                            <div class="result-item-value" id="fundZkAddress">Please generate zkInput first</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <label for="fundAmount" style="display: block; margin-bottom: 8px; font-weight: 500;">Fund Amount (DOT):</label>
+                    <input type="number" id="fundAmount" value="10" min="0.000001" step="0.000001" 
+                           style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;"
+                           placeholder="Enter amount in DOT">
+                    <div style="font-size: 12px; color: #666; margin-top: 4px;">
+                        Note: Amount will be converted to the smallest unit (10^12 for DOT)<br>
+                        ✅ Large amounts supported using BigInt and hex conversion
+                    </div>
+                </div>
+                
+                <button class="btn" id="fundBtn" onclick="fundZkAddress()" disabled>Fund zkAddress (Generate zkInput first)</button>
+                
+                <div id="fundResult" style="display: none;"></div>
+            </div>
+
+            <!-- Seventh section: Generate zkProof -->
             <div class="section">
                 <h2><span class="section-icon">🔒</span>Generate zkProof</h2>
                 <p>Generate zkProof (witness + proof) using the generated zkInput</p>
@@ -503,7 +672,7 @@
                 <div id="zkProofResult" style="display: none;"></div>
             </div>
 
-            <!-- Seventh section: zkLogin Transfer -->
+            <!-- Eighth section: zkLogin Transfer -->
             <div class="section">
                 <h2><span class="section-icon">🚀</span>zkLogin Transfer</h2>
                 <p>Execute zkLogin transaction using generated proof and zkAddress</p>

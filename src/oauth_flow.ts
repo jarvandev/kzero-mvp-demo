@@ -69,6 +69,7 @@ export async function startOAuthFlow(): Promise<void> {
             const hash = window.location.hash;
             if (hash && hash.includes('id_token=')) {
               const idToken = hash.split('id_token=')[1].split('&')[0];
+              console.log('🔑 ID Token获取成功:', idToken);
               document.getElementById('status').innerHTML = '获取到ID Token，正在处理...';
               
               // 将token发送到我们的服务器
@@ -83,8 +84,59 @@ export async function startOAuthFlow(): Promise<void> {
                   console.error('Error:', error);
                 });
             } else {
-              document.getElementById('status').innerHTML = '未找到ID Token';
+              console.log('❌ ID Token not found, showing manual input option');
+              showManualInput();
             }
+            
+            function showManualInput() {
+              document.getElementById('status').innerHTML = \`
+                <div style="text-align: left; max-width: 400px; margin: 0 auto;">
+                  <h3 style="color: #ff9800;">❌ 无法自动获取ID Token</h3>
+                  <p>请手动输入ID Token:</p>
+                  <textarea id="manualToken" placeholder="请粘贴完整的ID Token..." 
+                           style="width: 100%; height: 100px; margin: 10px 0; padding: 8px; font-family: monospace; font-size: 12px;"></textarea>
+                  <br>
+                  <button onclick="submitManualToken()" 
+                          style="background: #4CAF50; color: white; border: none; padding: 10px 20px; cursor: pointer; margin-right: 10px;">
+                    提交Token
+                  </button>
+                  <button onclick="window.close()" 
+                          style="background: #f44336; color: white; border: none; padding: 10px 20px; cursor: pointer;">
+                    关闭窗口
+                  </button>
+                  <div id="manualStatus" style="margin-top: 10px; font-size: 14px;"></div>
+                </div>
+              \`;
+            }
+            
+            function submitManualToken() {
+              const tokenInput = document.getElementById('manualToken');
+              const statusEl = document.getElementById('manualStatus');
+              const token = tokenInput.value.trim();
+              
+              if (!token) {
+                statusEl.innerHTML = '<span style="color: red;">请输入ID Token</span>';
+                return;
+              }
+              
+              console.log('🔑 Manual ID Token submitted:', token);
+              statusEl.innerHTML = '<span style="color: green;">正在发送Token...</span>';
+              
+              // 将token发送到我们的服务器
+              fetch('/callback?token=' + encodeURIComponent(token))
+                .then(response => response.text())
+                .then(data => {
+                  statusEl.innerHTML = '<span style="color: green;">处理完成！</span>';
+                  console.log('Manual Token已发送到服务器');
+                })
+                .catch(error => {
+                  statusEl.innerHTML = '<span style="color: red;">处理失败: ' + error.message + '</span>';
+                  console.error('Error:', error);
+                });
+            }
+            
+            // Make submitManualToken available globally
+            window.submitManualToken = submitManualToken;
           </script>
         </body>
         </html>

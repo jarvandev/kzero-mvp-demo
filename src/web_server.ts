@@ -581,7 +581,7 @@ app.post('/api/generate-zkproof', async (req, res) => {
 
 // OAuth callback handling
 app.get('/callback', (req, res) => {
-  const { id_token, error } = req.query;
+  const { id_token, token, error } = req.query;
   
   if (error) {
     console.log('❌ OAuth error:', error);
@@ -617,13 +617,14 @@ app.get('/callback', (req, res) => {
         </body>
       </html>
     `);
-  } else if (id_token) {
+  } else if (id_token || token) {
+    const finalToken = id_token || token;
     console.log('✅ OAuth login successful!');
-    console.log('🔑 ID Token:', id_token);
+    console.log('🔑 ID Token:', finalToken);
     
     // Update OAuth state
     oauthState.completed = true;
-    oauthState.idToken = id_token as string;
+    oauthState.idToken = finalToken as string;
     oauthState.callbackUrl = req.url;
     
     res.send(`
@@ -645,7 +646,7 @@ app.get('/callback', (req, res) => {
               console.log('Sending success message to main page');
               window.opener.postMessage({ 
                 type: 'oauth_success', 
-                idToken: '${id_token}',
+                idToken: '${finalToken}',
                 callbackUrl: '${req.url}'
               }, '*');
             } else {
@@ -734,14 +735,20 @@ app.get('/', (req, res) => {
             idToken = window.location.hash.split('id_token=')[1].split('&')[0];
             console.log('✅ Successfully extracted ID Token:', idToken);
             statusDiv.innerHTML = '✅ ID Token obtained, sending to main page...';
-            
+            sendTokenToMainPage(idToken);
+          } else {
+            console.log('❌ ID Token not found, showing manual input option');
+            showManualInput();
+          }
+          
+          function sendTokenToMainPage(token) {
             // Immediately try to send message to main page
             if (window.opener) {
               console.log('🔔 Sending OAuth success message to main page');
               try {
                 window.opener.postMessage({ 
                   type: 'oauth_success', 
-                  idToken: idToken,
+                  idToken: token,
                   callbackUrl: window.location.href
                 }, '*');
                 console.log('✅ postMessage sent successfully');
@@ -765,10 +772,58 @@ app.get('/', (req, res) => {
               console.log('❌ Main page not found (window.opener)');
               statusDiv.innerHTML = '❌ Cannot find main page, please close this window manually';
             }
-          } else {
-            console.log('❌ ID Token not found');
-            statusDiv.innerHTML = '❌ ID Token not found, please check URL';
           }
+          
+          function showManualInput() {
+            statusDiv.innerHTML = \`
+              <div style="text-align: left; max-width: 400px; margin: 0 auto;">
+                <h3 style="color: #ff9800;">❌ 无法自动获取ID Token</h3>
+                <p>请手动输入ID Token:</p>
+                <textarea id="manualToken" placeholder="请粘贴完整的ID Token..." 
+                         style="width: 100%; height: 100px; margin: 10px 0; padding: 8px; font-family: monospace; font-size: 12px;"></textarea>
+                <br>
+                <button onclick="submitManualToken()" 
+                        style="background: #4CAF50; color: white; border: none; padding: 10px 20px; cursor: pointer; margin-right: 10px;">
+                  提交Token
+                </button>
+                <button onclick="window.close()" 
+                        style="background: #f44336; color: white; border: none; padding: 10px 20px; cursor: pointer;">
+                  关闭窗口
+                </button>
+                <div id="manualStatus" style="margin-top: 10px; font-size: 14px;"></div>
+              </div>
+            \`;
+          }
+          
+          function submitManualToken() {
+            const tokenInput = document.getElementById('manualToken');
+            const statusEl = document.getElementById('manualStatus');
+            const token = tokenInput.value.trim();
+            
+            if (!token) {
+              statusEl.innerHTML = '<span style="color: red;">请输入ID Token</span>';
+              return;
+            }
+            
+            console.log('🔑 Manual ID Token submitted:', token);
+            statusEl.innerHTML = '<span style="color: green;">正在发送Token...</span>';
+            
+            // Send to main page
+            sendTokenToMainPage(token);
+            
+            // Also send to server
+            fetch('/callback?token=' + encodeURIComponent(token))
+              .then(response => response.text())
+              .then(data => {
+                console.log('✅ Manual token sent to server successfully');
+              })
+              .catch(error => {
+                console.error('❌ Failed to send manual token to server:', error);
+              });
+          }
+          
+          // Make submitManualToken available globally
+          window.submitManualToken = submitManualToken;
         </script>
       </body>
       </html>
@@ -987,6 +1042,223 @@ app.get('/api/input', async (req, res) => {
   }
 });
 
+// API route: Fund zkAddress with Alice's account
+app.post('/api/fund-zkaddress', async (req, res) => {
+  try {
+    console.log('💰 Starting fund zkAddress...');
+    
+    const { zkAddress, amount } = req.body;
+    
+    if (!zkAddress || !amount) {
+      return res.status(400).json({ 
+        error: 'Missing required parameters',
+        required: ['zkAddress', 'amount']
+      });
+    }
+    
+    console.log('📋 Fund parameters:', { zkAddress, amount });
+    
+    // Create Polkadot client
+    const client = new PolkadotClient();
+    
+    try {
+      // Connect to local chain
+      await client.connect('ws://127.0.0.1:9944');
+      console.log('✅ Connected to local Polkadot chain');
+      
+      // Get API instance
+      const api = client.getApi();
+      
+      try {
+        // Wait for API to be ready
+        await api.isReady;
+        console.log("✅ API is ready");
+      
+        // Check if balances module exists
+        if (!api.tx?.balances) {
+          throw new Error(`Balances module not found. Available modules: ${Object.keys(api.tx || {}).join(', ')}`);
+        }
+        
+        // Convert DOT amount to smallest unit (10^12 for DOT) using BigInt and hex string
+        const DOT_DECIMALS = 12;
+        
+        // Use BigInt to handle large numbers safely
+        const amountStr = amount.toString();
+        const [integerPart, decimalPart = ''] = amountStr.split('.');
+        
+        // Pad decimal part to 12 digits or truncate if longer
+        const paddedDecimal = (decimalPart + '0'.repeat(DOT_DECIMALS)).substring(0, DOT_DECIMALS);
+        
+        // Combine integer and decimal parts
+        const fullAmountStr = integerPart + paddedDecimal;
+        const amountInSmallestUnit = BigInt(fullAmountStr);
+        
+        // Convert BigInt to hex string for Polkadot API
+        const amountHex = '0x' + amountInSmallestUnit.toString(16);
+        
+        console.log(`🔄 Converting ${amount} DOT to ${amountInSmallestUnit.toString()} smallest units (hex: ${amountHex})`);
+        
+        // Create Alice keypair from known seed
+        const { Keyring } = await import('@polkadot/keyring');
+        const keyring = new Keyring({ type: 'sr25519' });
+        const alice = keyring.addFromUri('//Alice', { name: 'Alice default' });
+        
+        console.log(`👤 Alice address: ${alice.address}`);
+        
+        // Check Alice's balance first
+        const aliceAccountInfo = await api.query.system.account(alice.address);
+        const aliceBalanceData = (aliceAccountInfo as any).data;
+        const aliceBalance = aliceBalanceData.free.toString();
+        console.log(`💰 Alice's balance: ${aliceBalance} smallest units (${(BigInt(aliceBalance) / BigInt(10**12)).toString()} DOT)`);
+        
+        // Create MultiAddress for recipient
+        const recipientMultiAddress = api.createType("MultiAddress", {
+          Id: zkAddress
+        });
+        console.log("✅ Created recipientMultiAddress:", recipientMultiAddress);
+        
+        // Create transfer call using hex string for large number support
+        const transferCall = api.tx.balances.transferKeepAlive(
+          recipientMultiAddress,
+          api.createType('Compact<u128>', amountHex)
+        );
+        console.log("✅ Transfer call created:", transferCall);
+        
+        // Sign and send the transaction with finalization wait
+        console.log("🔄 Signing and sending transaction...");
+        const txHash = await new Promise((resolve, reject) => {
+          transferCall.signAndSend(alice, ({ status, events, dispatchError }) => {
+            console.log(`🔄 Transaction status: ${status.type}`);
+            
+            if (status.isInBlock) {
+              console.log(`✅ Transaction included in block: ${status.asInBlock.toHex()}`);
+            }
+            
+            if (status.isFinalized) {
+              console.log(`✅ Transaction finalized in block: ${status.asFinalized.toHex()}`);
+              resolve(status.asFinalized.toHex());
+            }
+            
+            if (dispatchError) {
+              if (dispatchError.isModule) {
+                const decoded = api.registry.findMetaError(dispatchError.asModule);
+                const { docs, name, section } = decoded;
+                reject(new Error(`${section}.${name}: ${docs.join(' ')}`));
+              } else {
+                reject(new Error(dispatchError.toString()));
+              }
+            }
+          }).catch(reject);
+        });
+        
+        console.log('✅ Fund transaction finalized:', txHash);
+        
+        res.json({
+          success: true,
+          message: 'zkAddress funded successfully',
+          txHash: txHash,
+          fromAddress: alice.address,
+          toAddress: zkAddress,
+          amount: amount,
+          amountInSmallestUnit: amountInSmallestUnit.toString()
+        });
+        
+      } catch (apiError) {
+        console.error('❌ API operation failed:', apiError);
+        throw new Error(`API operation failed: ${apiError instanceof Error ? apiError.message : String(apiError)}`);
+      }
+      
+    } finally {
+      // Always disconnect
+      await client.disconnect();
+    }
+    
+  } catch (error) {
+    console.error('❌ Fund zkAddress failed:', error);
+    res.status(500).json({ 
+      error: 'Fund zkAddress failed', 
+      details: String(error),
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// API route: Query address balance
+app.post('/api/query-balance', async (req, res) => {
+  try {
+    console.log('🔍 Starting balance query...');
+    
+    const { address } = req.body;
+    
+    if (!address) {
+      return res.status(400).json({ 
+        error: 'Missing required parameter: address'
+      });
+    }
+    
+    console.log('📋 Query parameters:', { address });
+    
+    // Create Polkadot client
+    const client = new PolkadotClient();
+    
+    try {
+      // Connect to local chain
+      await client.connect('ws://127.0.0.1:9944');
+      console.log('✅ Connected to local Polkadot chain');
+      
+      // Get API instance
+      const api = client.getApi();
+      
+      try {
+        // Wait for API to be ready
+        await api.isReady;
+        console.log("✅ API is ready");
+        
+        // Query account balance
+        const accountInfo = await api.query.system.account(address);
+        console.log('✅ Account info retrieved:', accountInfo);
+        
+        // Extract balance data
+        const balanceData = (accountInfo as any).data;
+        const freeBalance = balanceData.free.toString();
+        const reservedBalance = balanceData.reserved.toString();
+        const frozenBalance = balanceData.frozen ? balanceData.frozen.toString() : '0';
+        
+        console.log(`💰 Balance details:`, {
+          free: freeBalance,
+          reserved: reservedBalance,
+          frozen: frozenBalance
+        });
+        
+        res.json({
+          success: true,
+          address: address,
+          balance: freeBalance,
+          reserved: reservedBalance,
+          frozen: frozenBalance,
+          total: (BigInt(freeBalance) + BigInt(reservedBalance)).toString()
+        });
+        
+      } catch (apiError) {
+        console.error('❌ API operation failed:', apiError);
+        throw new Error(`API operation failed: ${apiError instanceof Error ? apiError.message : String(apiError)}`);
+      }
+      
+    } finally {
+      // Always disconnect
+      await client.disconnect();
+    }
+    
+  } catch (error) {
+    console.error('❌ Balance query failed:', error);
+    res.status(500).json({ 
+      error: 'Balance query failed', 
+      details: String(error),
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 // API route: Execute zkLogin transfer
 app.post('/api/zklogin-transfer', async (req, res) => {
   try {
@@ -1025,7 +1297,20 @@ app.post('/api/zklogin-transfer', async (req, res) => {
           throw new Error(`Balances module not found. Available modules: ${Object.keys(api.tx || {}).join(', ')}`);
         }
         
-        const amountInSmallestUnit = Math.floor(amount * 1_000_000_000_000);
+        // Use BigInt to handle large numbers safely
+        const amountStr = amount.toString();
+        const [integerPart, decimalPart = ''] = amountStr.split('.');
+        const DOT_DECIMALS = 12;
+        
+        // Pad decimal part to 12 digits or truncate if longer
+        const paddedDecimal = (decimalPart + '0'.repeat(DOT_DECIMALS)).substring(0, DOT_DECIMALS);
+        
+        // Combine integer and decimal parts
+        const fullAmountStr = integerPart + paddedDecimal;
+        const amountInSmallestUnit = BigInt(fullAmountStr);
+        
+        // Convert BigInt to hex string for Polkadot API
+        const amountHex = '0x' + amountInSmallestUnit.toString(16);
         
         console.log("🔄 Creating transfer call...");
         // Create MultiAddress for recipient
@@ -1037,7 +1322,7 @@ app.post('/api/zklogin-transfer', async (req, res) => {
         // Create transfer call with proper type conversion
         const call = (api.tx.balances as any).transferKeepAlive(
           recipientMultiAddress,
-          api.createType('Compact<u128>', amountInSmallestUnit), // 使用正确的 Compact<u128> 类型
+          api.createType('Compact<u128>', amountHex), // 使用十六进制字符串支持大数
         );
         console.log("✅ Transfer call created:", call);
         

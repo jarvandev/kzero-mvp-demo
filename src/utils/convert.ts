@@ -419,14 +419,14 @@ async function getGoogleJWKS(): Promise<JWKSResponse['keys']> {
     
     try {
         // Configure proxy for Node.js to match browser behavior
-        const proxyUrl = 'http://127.0.0.1:7890';
-        const httpsAgent = new HttpsProxyAgent(proxyUrl);
+        // const proxyUrl = 'http://127.0.0.1:7890';
+        // const httpsAgent = new HttpsProxyAgent(proxyUrl);
         
-        console.log('🔗 Using proxy:', proxyUrl);
+        // console.log('🔗 Using proxy:', proxyUrl);
         
         const response = await axios.get<JWKSResponse>('https://www.googleapis.com/oauth2/v3/certs', {
             timeout: 30000, // 30 second timeout
-            httpsAgent: httpsAgent,
+            // httpsAgent: httpsAgent,
             headers: {
                 'User-Agent': 'Mozilla/5.0 (compatible; zkLogin-demo/1.0)'
             }

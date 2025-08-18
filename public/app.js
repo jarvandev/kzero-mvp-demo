@@ -6,7 +6,8 @@ let currentZkInput = null;
 
 let currentPrivateKey = null;
 let zkAddress = null;
-let suiFields = null;
+let currentZkAddress = null;
+let currentSuiFields = null;
 // Generate random parameters
 async function generateRandomParams() {
     console.log('🔍 Debug: generateRandomParams called');
@@ -501,6 +502,8 @@ async function generateZkProof() {
             progressStatusElement.style.color = '#28a745';
         }
         
+        // Fund section is already activated after zkInput generation
+        
     } catch (error) {
         console.error('❌ Failed to generate zkProof:', error);
         
@@ -590,11 +593,16 @@ async function generateZkInput() {
         const {zkInput, zkAddress, suiFields} = await generate_zkinput(idToken, userSalt, maxEpoch, randomness);
         console.log("zkinput", zkInput)
         console.log("zkAddress", zkAddress)
+        console.log("🔍 zkAddress type:", typeof zkAddress);
+        console.log("🔍 zkAddress length:", zkAddress ? zkAddress.length : 0);
+        console.log("🔍 zkAddress preview:", zkAddress ? zkAddress.substring(0, 50) + '...' : 'null');
+        
         // Store zkInput data globally
         currentZkInput = zkInput;
         currentZkAddress = zkAddress;
         currentSuiFields = suiFields;
         console.log('🔍 Debug: Stored currentZkInput =', currentZkInput);
+        console.log('🔍 Debug: Stored currentZkAddress =', currentZkAddress);
         console.log("🔍 Debug: Stored currentSuiFields =", currentSuiFields);
         // Display zkInput result in a formatted way
         const zkInputResult = document.getElementById('zkInputResult');
@@ -607,6 +615,13 @@ async function generateZkInput() {
                     <div class="result-time">${new Date().toLocaleString()}</div>
                 </div>
                 <div class="result-content">
+                    <div class="result-item">
+                        <div class="result-item-icon">🏠</div>
+                        <div class="result-item-content">
+                            <div class="result-item-label">zkAddress</div>
+                            <div class="result-item-value long">${zkAddress}</div>
+                        </div>
+                    </div>
                     <div class="result-item">
                         <div class="result-item-icon">📊</div>
                         <div class="result-item-content">
@@ -626,6 +641,9 @@ async function generateZkInput() {
         
         // Enable zkLogin transfer button
         document.getElementById('zkLoginTransferBtn').disabled = false;
+        
+        // Enable and update fund section now that we have zkAddress
+        updateFundSection();
         
     } catch (error) {
         console.error('❌ Failed to generate zkInput:', error);
@@ -1643,6 +1661,416 @@ function extractEpoch() {
         }
     }
     return 12345; // Default fallback
+}
+
+// Update fund section with zkAddress after zkInput generation
+function updateFundSection() {
+    console.log('🔍 updateFundSection called');
+    console.log('🔍 currentZkAddress:', currentZkAddress);
+    
+    const fundZkAddressElement = document.getElementById('fundZkAddress');
+    const fundBtn = document.getElementById('fundBtn');
+    
+    if (!fundZkAddressElement || !fundBtn) {
+        console.error('❌ Fund section elements not found');
+        return;
+    }
+    
+    // Get zkAddress from stored global variable or fallback
+    let zkAddress = currentZkAddress;
+    
+    if (zkAddress && zkAddress.trim()) {
+        // Update the fund section with actual zkAddress
+        fundZkAddressElement.textContent = zkAddress;
+        fundBtn.disabled = false;
+        fundBtn.textContent = 'Fund zkAddress';
+        
+        console.log('✅ Fund section updated with zkAddress:', zkAddress);
+        
+        // Highlight the fund section briefly to draw attention
+        const fundSection = document.getElementById('fundSection');
+        if (fundSection) {
+            fundSection.style.border = '3px solid #667eea';
+            fundSection.style.boxShadow = '0 10px 30px rgba(102, 126, 234, 0.3)';
+            
+            setTimeout(() => {
+                fundSection.style.border = '';
+                fundSection.style.boxShadow = '';
+            }, 3000);
+        }
+    } else {
+        console.error('❌ No zkAddress available to update fund section');
+        fundZkAddressElement.textContent = 'zkAddress not available';
+        fundBtn.disabled = true;
+        fundBtn.textContent = 'Fund zkAddress (zkAddress not available)';
+    }
+}
+
+// Fund zkAddress with Alice's account
+async function fundZkAddress() {
+    let notificationId = null;
+    
+    try {
+        const fundBtn = document.getElementById('fundBtn');
+        const fundResult = document.getElementById('fundResult');
+        const fundAmountInput = document.getElementById('fundAmount');
+        const zkAddress = document.getElementById('fundZkAddress').textContent;
+        
+        if (!zkAddress || zkAddress === '-') {
+            throw new Error('zkAddress not found');
+        }
+        
+        const fundAmount = parseFloat(fundAmountInput.value);
+        if (!fundAmount || fundAmount <= 0) {
+            throw new Error('Please enter a valid fund amount');
+        }
+        
+        // Note: Backend now supports very large amounts using BigInt and hex strings
+        // No frontend limit needed - backend will handle precision properly
+        
+        // Disable button and show loading
+        fundBtn.disabled = true;
+        fundBtn.textContent = 'Funding...';
+        
+        // Show floating notification for funding progress
+        notificationId = showFloatingNotification({
+            type: 'info',
+            title: 'Funding zkAddress',
+            message: `Transferring ${fundAmount} DOT from Alice to zkAddress...`,
+            progress: true,
+            autoClose: false
+        });
+        
+        // Update progress to 20%
+        updateNotificationProgress(notificationId, 20, 'Connecting to blockchain...');
+        
+        // Show loading status
+        fundResult.style.display = 'block';
+        fundResult.innerHTML = `
+            <div class="status info">
+                <span style="display: inline-block; animation: spin 1s linear infinite;">⏳</span>
+                Funding zkAddress with ${fundAmount} DOT using Alice's account...
+            </div>
+        `;
+        
+        console.log(`🔄 Funding zkAddress ${zkAddress} with ${fundAmount} DOT...`);
+        
+        // Update progress to 40%
+        updateNotificationProgress(notificationId, 40, 'Creating transaction...');
+        
+        // Call backend API to fund the address
+        const response = await fetch('/api/fund-zkaddress', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                zkAddress: zkAddress,
+                amount: fundAmount
+            })
+        });
+        
+        // Update progress to 70%
+        updateNotificationProgress(notificationId, 70, 'Transaction submitted...');
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.details || errorData.error || `HTTP error! status: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('✅ Fund result:', result);
+        
+        // Update progress to 90%
+        updateNotificationProgress(notificationId, 90, 'Transaction confirmed...');
+        
+        // Complete progress and show success
+        updateNotificationProgress(notificationId, 100, 'Funding completed!');
+        
+        // Update notification to success type
+        setTimeout(() => {
+            updateFloatingNotification(notificationId, {
+                type: 'success',
+                title: 'Funding Successful',
+                message: `Successfully transferred ${fundAmount} DOT to zkAddress`,
+                progress: false,
+                autoClose: true,
+                autoCloseDelay: 5000
+            });
+        }, 1000);
+        
+        // Show success result
+        fundResult.innerHTML = `
+            <div class="result-card">
+                <div class="result-header">
+                    <div class="result-icon">✅</div>
+                    <h3 class="result-title">Funding Successful</h3>
+                    <div class="result-time">${new Date().toLocaleString()}</div>
+                </div>
+                <div class="result-body">
+                    <div class="result-item">
+                        <div class="result-item-icon">🏠</div>
+                        <div class="result-item-content">
+                            <div class="result-item-label">Recipient Address</div>
+                            <div class="result-item-value long">${zkAddress}</div>
+                        </div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-item-icon">💰</div>
+                        <div class="result-item-content">
+                            <div class="result-item-label">Amount Funded</div>
+                            <div class="result-item-value">${fundAmount} DOT</div>
+                        </div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-item-icon">📋</div>
+                        <div class="result-item-content">
+                            <div class="result-item-label">Transaction Hash</div>
+                            <div class="result-item-value long">${result.txHash || 'N/A'}</div>
+                        </div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-item-icon">👤</div>
+                        <div class="result-item-content">
+                            <div class="result-item-label">Funded by</div>
+                            <div class="result-item-value">Alice (Default Account)</div>
+                        </div>
+                    </div>
+                    <div class="result-item" id="balanceQueryItem">
+                        <div class="result-item-icon">🔍</div>
+                        <div class="result-item-content">
+                            <div class="result-item-label">
+                                Current Balance 
+                                <button onclick="refreshBalance()" 
+                                        style="margin-left: 10px; padding: 4px 8px; font-size: 12px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; border: none; border-radius: 4px; cursor: pointer;" 
+                                        title="Refresh balance">
+                                    🔄
+                                </button>
+                            </div>
+                            <div class="result-item-value" id="zkAddressBalance">
+                                <span style="color: #007bff;">Querying balance...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Query zkAddress balance after successful funding (reduced delay since backend waits for finalization)
+        setTimeout(() => {
+            queryZkAddressBalance(zkAddress);
+        }, 500);
+        
+        // Re-enable button
+        fundBtn.disabled = false;
+        fundBtn.textContent = 'Fund zkAddress';
+        
+    } catch (error) {
+        console.error('❌ Failed to fund zkAddress:', error);
+        
+        // Update notification to error
+        if (notificationId) {
+            updateFloatingNotification(notificationId, {
+                type: 'error',
+                title: 'Funding Failed',
+                message: `Failed to fund zkAddress: ${error.message}`,
+                progress: false,
+                autoClose: true,
+                autoCloseDelay: 8000
+            });
+        }
+        
+        // Show error
+        const fundResult = document.getElementById('fundResult');
+        fundResult.style.display = 'block';
+        fundResult.innerHTML = `
+            <div class="status error">
+                ❌ Failed to fund zkAddress: ${error.message}
+            </div>
+        `;
+        
+        // Re-enable button
+        const fundBtn = document.getElementById('fundBtn');
+        fundBtn.disabled = false;
+        fundBtn.textContent = 'Fund zkAddress';
+    }
+}
+
+// Floating notification system
+let notificationCounter = 0;
+const activeNotifications = new Map();
+
+function showFloatingNotification({ type = 'info', title, message, progress = false, autoClose = true, autoCloseDelay = 5000 }) {
+    const notificationId = `notification-${++notificationCounter}`;
+    
+    const notification = document.createElement('div');
+    notification.className = `floating-notification ${type}`;
+    notification.id = notificationId;
+    
+    const progressHTML = progress ? `
+        <div class="notification-progress">
+            <div class="notification-progress-bar" id="${notificationId}-progress"></div>
+        </div>
+    ` : '';
+    
+    notification.innerHTML = `
+        <div class="notification-header">
+            <div class="notification-icon">
+                ${type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'info' ? 'ℹ️' : '📢'}
+            </div>
+            <div class="notification-title">${title}</div>
+            <button class="notification-close" onclick="closeFloatingNotification('${notificationId}')">✕</button>
+        </div>
+        <div class="notification-body" id="${notificationId}-body">
+            ${message}
+        </div>
+        ${progressHTML}
+    `;
+    
+    document.body.appendChild(notification);
+    activeNotifications.set(notificationId, notification);
+    
+    if (autoClose) {
+        setTimeout(() => {
+            closeFloatingNotification(notificationId);
+        }, autoCloseDelay);
+    }
+    
+    return notificationId;
+}
+
+function updateFloatingNotification(notificationId, { type, title, message, progress, autoClose, autoCloseDelay }) {
+    const notification = activeNotifications.get(notificationId);
+    if (!notification) return;
+    
+    if (type) {
+        notification.className = `floating-notification ${type}`;
+        const icon = notification.querySelector('.notification-icon');
+        if (icon) {
+            icon.textContent = type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'info' ? 'ℹ️' : '📢';
+        }
+    }
+    
+    if (title) {
+        const titleEl = notification.querySelector('.notification-title');
+        if (titleEl) titleEl.textContent = title;
+    }
+    
+    if (message) {
+        const bodyEl = notification.querySelector('.notification-body');
+        if (bodyEl) bodyEl.textContent = message;
+    }
+    
+    if (progress === false) {
+        const progressEl = notification.querySelector('.notification-progress');
+        if (progressEl) progressEl.remove();
+    }
+    
+    if (autoClose) {
+        setTimeout(() => {
+            closeFloatingNotification(notificationId);
+        }, autoCloseDelay || 5000);
+    }
+}
+
+function updateNotificationProgress(notificationId, percentage, message) {
+    const notification = activeNotifications.get(notificationId);
+    if (!notification) return;
+    
+    const progressBar = notification.querySelector('.notification-progress-bar');
+    if (progressBar) {
+        progressBar.style.width = `${percentage}%`;
+    }
+    
+    if (message) {
+        const bodyEl = notification.querySelector('.notification-body');
+        if (bodyEl) bodyEl.textContent = message;
+    }
+}
+
+function closeFloatingNotification(notificationId) {
+    const notification = activeNotifications.get(notificationId);
+    if (!notification) return;
+    
+    notification.classList.add('notification-slide-out');
+    
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+        }
+        activeNotifications.delete(notificationId);
+    }, 300);
+}
+
+// Refresh balance button handler
+async function refreshBalance() {
+    const zkAddress = document.getElementById('fundZkAddress').textContent;
+    
+    if (!zkAddress || zkAddress === 'Please generate zkInput first') {
+        showFloatingNotification({
+            type: 'error',
+            title: 'No zkAddress',
+            message: 'Please generate zkInput first to get a zkAddress',
+            autoClose: true,
+            autoCloseDelay: 3000
+        });
+        return;
+    }
+    
+    // Update UI to show refreshing
+    const balanceElement = document.getElementById('zkAddressBalance');
+    if (balanceElement) {
+        balanceElement.innerHTML = '<span style="color: #007bff;">🔄 Refreshing...</span>';
+    }
+    
+    // Show notification
+    const notificationId = showFloatingNotification({
+        type: 'info',
+        title: 'Refreshing Balance',
+        message: 'Querying current balance from blockchain...',
+        autoClose: true,
+        autoCloseDelay: 3000
+    });
+    
+    await queryZkAddressBalance(zkAddress);
+}
+
+// Query zkAddress balance
+async function queryZkAddressBalance(zkAddress) {
+    try {
+        console.log(`🔍 Querying balance for zkAddress: ${zkAddress}`);
+        
+        const response = await fetch('/api/query-balance', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                address: zkAddress
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('✅ Balance query result:', result);
+        
+        const balanceElement = document.getElementById('zkAddressBalance');
+        if (balanceElement) {
+            const balanceInDOT = result.balance / Math.pow(10, 12); // Convert from smallest unit to DOT
+            balanceElement.innerHTML = `<strong>${balanceInDOT.toFixed(6)} DOT</strong>`;
+        }
+        
+    } catch (error) {
+        console.error('❌ Failed to query balance:', error);
+        
+        const balanceElement = document.getElementById('zkAddressBalance');
+        if (balanceElement) {
+            balanceElement.innerHTML = `<span style="color: #dc3545;">Query failed: ${error.message}</span>`;
+        }
+    }
 }
 
 // Backend call for zkLogin transfer
