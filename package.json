@@ -1,0 +1,46 @@
+{
+  "name": "kzero-mvp-demo",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "oauth": "tsx src/oauth_flow.ts",
+    "web": "tsx src/web_server.ts",
+    "polkadot": "tsx src/test_polkadot.ts",
+    "zklogin": "tsx src/test_zklogin.ts",
+    "zklogin-example": "tsx src/zklogin_example.ts",
+    "simple-zklogin": "tsx src/test_simple_zklogin.ts",
+    "complete-zklogin": "tsx src/test_complete_zklogin.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@polkadot/keyring": "^13.5.5",
+    "@polkadot/util": "^13.5.5",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.2.1",
+    "@types/snarkjs": "^0.7.9",
+    "axios": "^1.11.0",
+    "jwt-decode": "^4.0.0",
+    "snarkjs": "^0.7.0",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.20.4",
+    "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "@mysten/sui.js": "^0.54.1",
+    "@mysten/zklogin": "^0.8.1",
+    "@polkadot/api": "^16.4.4",
+    "@polkadot/types": "^16.4.4",
+    "express": "^5.1.0",
+    "https-proxy-agent": "^7.0.6",
+    "open": "^10.2.0",
+    "viem": "^2.33.3"
+  },
+  "type": "module"
+}

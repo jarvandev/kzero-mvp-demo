@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kzero Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 30px;
+            border: 2px solid #f0f0f0;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .section:hover {
+            border-color: #667eea;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.1);
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Improved Progress Bar Styles */
+        .progress-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 1px solid #e9ecef;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #e9ecef;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 6px;
+            width: 0%;
+            transition: width 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .progress-text {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .progress-status {
+            text-align: center;
+            font-size: 0.95rem;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: #ffffff;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            max-height: 500px;
+            overflow-y: auto;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .result-box pre {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            line-height: 1.4;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .result-box pre::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .result-box pre::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .result-box pre::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        .result-box pre::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* 新的卡片式结果样式 */
+        .result-card {
+            background: #ffffff;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .result-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            margin-right: 15px;
+        }
+
+        .result-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+        }
+
+        .result-time {
+            margin-left: auto;
+            color: #6c757d;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        .result-content {
+            margin-bottom: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-item-icon {
+            width: 24px;
+            height: 24px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .result-item-content {
+            flex: 1;
+        }
+
+        .result-item-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+        }
+
+        .result-item-value {
+            color: #6c757d;
+            font-size: 0.85rem;
+            word-break: break-all;
+            line-height: 1.4;
+        }
+
+        .result-item-value.long {
+            font-family: 'Courier New', monospace;
+            background: #ffffff;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+
+        .result-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .result-section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .result-section-content {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            border: 1px solid #e9ecef;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            text-align: center;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .status.success {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .oauth-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .oauth-info h3 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .oauth-info p {
+            color: #6c757d;
+            font-size: 1rem;
+            margin: 0;
+        }
+
+        .oauth-info strong {
+            color: #495057;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Kzero Demo</h1>
+            <p>Google OAuth2 Login Demo Application</p>
+        </div>
+        
+        <div class="content">
+            <!-- First section: Generate random parameters -->
+            <div class="section">
+                <h2>
+                    <span class="section-icon">🎲</span>
+                    Generate Random Parameters
+                </h2>
+                <p>Click the button to generate random parameters required for OAuth2</p>
+                <button class="btn" id="generateBtn" onclick="generateRandomParams()">
+                    Generate Random Parameters
+                </button>
+                <div id="randomResult" class="result-box" style="display: none;"></div>
+            </div>
+
+            <!-- Second section: OAuth2 Login -->
+            <div class="section">
+                <h2>
+                    <span class="section-icon">🔑</span>
+                    OAuth2 Login
+                </h2>
+                <p>Use Google account for OAuth2 login</p>
+                <button class="btn" id="loginBtn" onclick="startOAuthLogin()" disabled>
+                    Start OAuth2 Login
+                </button>
+                <div id="loginStatus" class="status" style="display: none;"></div>
+                <div id="oauthInfo" class="oauth-info" style="display: none;">
+                    <h3>OAuth2 Flow Information</h3>
+                    <p><strong>Status:</strong> <span id="oauthStatus">Preparing...</span></p>
+                </div>
+            </div>
+
+            <!-- Third section: OAuth2 Callback Result -->
+            <div class="section">
+                <h2>
+                    <span class="section-icon">📋</span>
+                    OAuth2 Callback Result
+                </h2>
+                <p>Display callback information after successful OAuth2 login</p>
+                <div id="callbackResult" class="result-box" style="display: none;">
+                    Waiting for OAuth2 login to complete...
+                </div>
+            </div>
+
+            <!-- Fourth section: Generate zkInput -->
+            <div class="section">
+                <h2>
+                    <span class="section-icon">🔐</span>
+                    Generate zkInput via JWT
+                </h2>
+                <p>Generate zkInput using the obtained JWT token and parameters</p>
+                <button class="btn" id="generateZkInputBtn" onclick="generateZkInput()" disabled>
+                    Generate zkInput via JWT
+                </button>
+                <div id="zkInputResult" class="result-box" style="display: none;"></div>
+            </div>
+
+            <!-- Fifth section: Generate zkAddress -->
+            <div class="section">
+                <h2>
+                    <span class="section-icon">🔑</span>
+                    Generate zkAddress via JWT
+                </h2>
+                <p>Generate zkAddress using the obtained JWT token, usersalt, and zkInput</p>
+                <button class="btn" id="generateZkAddressBtn" onclick="generateZkAddress()" disabled>
+                    Generate zkAddress via JWT
+                </button>
+                <div id="zkAddressResult" class="result-box" style="display: none;"></div>
+            </div>
+
+            <!-- Sixth section: Generate zkProof -->
+            <div class="section">
+                <h2><span class="section-icon">🔒</span>Generate zkProof</h2>
+                <p>Generate zkProof (witness + proof) using the generated zkInput</p>
+                <button class="btn" id="generateZkProofBtn" onclick="generateZkProof()" disabled>Generate zkProof</button>
+                
+                <!-- Progress bar for zkProof generation -->
+                <div id="zkProofProgress" class="progress-container" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="zkProofProgressFill"></div>
+                    </div>
+                    <div class="progress-text" id="zkProofProgressText">0%</div>
+                    <div class="progress-status" id="zkProofProgressStatus">Initializing...</div>
+                </div>
+                
+                <div id="zkProofResult" style="display: none;"></div>
+            </div>
+
+            <!-- Seventh section: zkLogin Transfer -->
+            <div class="section">
+                <h2><span class="section-icon">🚀</span>zkLogin Transfer</h2>
+                <p>Execute zkLogin transaction using generated proof and zkAddress</p>
+                <div style="margin-bottom: 20px;">
+                    <label for="transferAmount" style="display: block; margin-bottom: 8px; font-weight: 500;">Transfer Amount (UNIT):</label>
+                    <input type="number" id="transferAmount" value="1" min="0.000001" step="0.000001" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label for="recipientAddress" style="display: block; margin-bottom: 8px; font-weight: 500;">Recipient Address:</label>
+                    <input type="text" id="recipientAddress" placeholder="Enter recipient address (e.g., 5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty)" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                </div>
+                <button class="btn" id="zkLoginTransferBtn" onclick="executeZkLoginTransfer()" disabled>
+                    Execute zkLogin Transfer
+                </button>
+                
+                <!-- Progress for zkLogin transfer -->
+                <div id="zkLoginTransferProgress" class="progress-container" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="zkLoginTransferProgressFill"></div>
+                    </div>
+                    <div class="progress-text" id="zkLoginTransferProgressText">0%</div>
+                    <div class="progress-status" id="zkLoginTransferProgressStatus">Initializing...</div>
+                </div>
+                
+                <div id="zkLoginTransferResult" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    
+    <!-- OAuth callback detection script -->
+    <script>
+        // Check for OAuth callback parameters in URL hash after page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔍 Checking for OAuth callback parameters in URL hash...');
+            
+            // Check current URL hash
+            const currentHash = window.location.hash;
+            console.log('Current URL hash:', currentHash);
+            
+            if (currentHash && currentHash.includes('id_token=')) {
+                console.log('✅ Detected id_token in URL hash, processing OAuth callback');
+                
+                // Extract ID Token
+                const idToken = currentHash.split('id_token=')[1].split('&')[0];
+                console.log('Extracted ID Token:', idToken);
+                
+                // Call main page's OAuth success handler
+                if (typeof handleOAuthSuccess === 'function') {
+                    console.log('Calling handleOAuthSuccess function');
+                    handleOAuthSuccess(idToken, window.location.href);
+                } else {
+                    console.log('handleOAuthSuccess function not defined, waiting for page to load');
+                    // If function not defined yet, wait and try again
+                    setTimeout(() => {
+                        if (typeof handleOAuthSuccess === 'function') {
+                            console.log('Delayed call to handleOAuthSuccess function');
+                            handleOAuthSuccess(idToken, window.location.href);
+                        }
+                    }, 1000);
+                }
+                
+                // Clear URL hash to avoid duplicate processing
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, null, window.location.pathname);
+                    console.log('URL hash cleared');
+                }
+            } else {
+                console.log('No id_token found in URL hash');
+            }
+        });
+        
+        // Listen for URL hash changes
+        window.addEventListener('hashchange', function() {
+            const newHash = window.location.hash;
+            console.log('URL hash changed:', newHash);
+            
+            if (newHash && newHash.includes('id_token=')) {
+                console.log('Detected URL hash change with id_token');
+                
+                // Extract ID Token
+                const idToken = newHash.split('id_token=')[1].split('&')[0];
+                console.log('Extracted ID Token:', idToken);
+                
+                // Call main page's OAuth success handler
+                if (typeof handleOAuthSuccess === 'function') {
+                    console.log('Calling handleOAuthSuccess function');
+                    handleOAuthSuccess(idToken, window.location.href);
+                }
+                
+                // Clear URL hash
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, null, window.location.pathname);
+                    console.log('URL hash cleared');
+                }
+            }
+        });
+    </script>
+</body>
+</html> 
